@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prototipo — Reserva de Cita Médica</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f3;
+    --bg3: #eeede8;
+    --bg-info: #e6f1fb;
+    --bg-success: #eaf3de;
+    --bg-warning: #faeeda;
+    --bg-danger: #fcebeb;
+    --text: #1a1a18;
+    --text2: #5f5e5a;
+    --text3: #888780;
+    --text-info: #0c447c;
+    --text-success: #27500a;
+    --text-warning: #633806;
+    --text-danger: #791f1f;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.22);
+    --border-info: rgba(12,68,124,0.35);
+    --border-success: rgba(39,80,10,0.35);
+    --border-warning: rgba(99,56,6,0.35);
+    --border-danger: rgba(121,31,31,0.35);
+    --radius: 8px;
+    --radius-lg: 12px;
+    --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg2);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px;
+    color: var(--text);
+  }
+
+  .proto-container {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .top-bar h1 {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+  }
+
+  .screen-tabs {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .stab {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    border: 0.5px solid var(--border);
+    background: var(--bg);
+    color: var(--text2);
+    cursor: pointer;
+    transition: all .15s;
+  }
+
+  .stab.active {
+    background: var(--bg-info);
+    color: var(--text-info);
+    border-color: var(--border-info);
+    font-weight: 500;
+  }
+
+  .device {
+    background: var(--bg);
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .screen { display: none; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  .ph {
+    background: var(--bg-info);
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 0.5px solid var(--border-info);
+  }
+
+  .ph-title { font-size: 15px; font-weight: 500; color: var(--text-info); }
+  .ph-sub { font-size: 11px; color: var(--text-info); opacity: 0.75; margin-top: 1px; }
+
+  .steps { display: flex; gap: 4px; align-items: center; }
+  .sd {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 0.5px solid var(--border-info);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: var(--text-info);
+  }
+  .sd.on { background: var(--bg-info); font-weight: 500; }
+  .sd.done { background: var(--bg-success); border-color: var(--border-success); color: var(--text-success); }
+  .sl { width: 16px; height: 0.5px; background: var(--border2); }
+
+  .pb { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  .lbl {
+    font-size: 11px;
+    color: var(--text3);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+  .opt {
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 9px 11px;
+    font-size: 13px;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all .15s;
+    user-select: none;
+  }
+  .opt:hover { background: var(--bg2); }
+  .opt.sel { border-color: var(--border-info); background: var(--bg-info); color: var(--text-info); font-weight: 500; }
+  .opt.taken { background: var(--bg3); color: var(--text3); text-decoration: line-through; cursor: not-allowed; pointer-events: none; font-size: 12px; }
+
+  .doc-card {
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 11px 12px;
+    cursor: pointer;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    transition: all .15s;
+  }
+  .doc-card:hover { background: var(--bg2); }
+  .doc-card.sel { border-color: var(--border-info); background: var(--bg-info); }
+
+  .ava {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--bg3); border: 0.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; color: var(--text2); font-weight: 500; flex-shrink: 0;
+  }
+
+  .dn { font-weight: 500; font-size: 13px; color: var(--text); }
+  .ds { font-size: 11px; color: var(--text2); margin-top: 1px; }
+
+  .alert {
+    background: var(--bg-warning);
+    border: 0.5px solid var(--border-warning);
+    border-radius: var(--radius);
+    padding: 9px 12px;
+    font-size: 12px;
+    color: var(--text-warning);
+    display: none;
+    line-height: 1.5;
+  }
+  .alert.show { display: block; }
+
+  .alert-err {
+    background: var(--bg-danger);
+    border: 0.5px solid var(--border-danger);
+    border-radius: var(--radius);
+    padding: 9px 12px;
+    font-size: 12px;
+    color: var(--text-danger);
+    line-height: 1.5;
+  }
+
+  .alt-box {
+    background: var(--bg2);
+    border-radius: var(--radius);
+    padding: 12px;
+  }
+
+  .alt-title { font-size: 12px; font-weight: 500; color: var(--text); margin-bottom: 8px; }
+
+  .sum-box {
+    background: var(--bg2);
+    border-radius: var(--radius);
+    padding: 12px;
+  }
+
+  .sum-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border-bottom: 0.5px solid var(--border);
+    font-size: 13px;
+  }
+  .sum-row:last-child { border: none; }
+  .sum-l { color: var(--text2); }
+  .sum-v { font-weight: 500; color: var(--text); }
+
+  .pf {
+    border-top: 0.5px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-s {
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 8px 16px;
+    font-size: 13px;
+    color: var(--text2);
+    background: transparent;
+    cursor: pointer;
+    font-family: var(--font);
+    transition: background .15s;
+  }
+  .btn-s:hover { background: var(--bg2); }
+
+  .btn-p {
+    border: none;
+    border-radius: var(--radius);
+    padding: 8px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    background: var(--bg-info);
+    color: var(--text-info);
+    cursor: pointer;
+    font-family: var(--font);
+    transition: opacity .15s;
+  }
+  .btn-p:hover { opacity: 0.85; }
+
+  .btn-ok {
+    border: none;
+    border-radius: var(--radius);
+    padding: 8px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    background: var(--bg-success);
+    color: var(--text-success);
+    cursor: pointer;
+    font-family: var(--font);
+  }
+
+  .conf-area {
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+  }
+
+  .conf-icon {
+    width: 56px; height: 56px; border-radius: 50%;
+    background: var(--bg-success);
+    border: 0.5px solid var(--border-success);
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .conf-icon svg { width: 26px; height: 26px; }
+
+  .conf-title { font-size: 16px; font-weight: 500; color: var(--text); }
+  .conf-code { font-size: 24px; font-weight: 500; letter-spacing: 2px; color: var(--text); }
+  .conf-sub { font-size: 12px; color: var(--text2); line-height: 1.5; }
+
+  .footer-info {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text3);
+    padding: 8px 0 0;
+  }
+
+  .badge {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: var(--bg-info);
+    color: var(--text-info);
+    border: 0.5px solid var(--border-info);
+    font-weight: 500;
+  }
+</style>
+</head>
+<body>
+
+<div class="proto-container">
+
+  <div class="top-bar">
+    <h1>Práctica 8 — Prototipo interactivo · Reserva de cita</h1>
+  </div>
+
+  <div class="screen-tabs" id="tabs">
+    <button class="stab active" onclick="goTo(1)">1. Inicio</button>
+    <button class="stab" onclick="goTo(2)">2. Médico y horario</button>
+    <button class="stab" onclick="goTo(3)">3. Alerta de error</button>
+    <button class="stab" onclick="goTo(4)">4. Resumen</button>
+    <button class="stab" onclick="goTo(5)">5. Confirmación</button>
+  </div>
+
+  <div class="device">
+
+    <!-- PANTALLA 1 -->
+    <div id="s1" class="screen active">
+      <div class="ph">
+        <div>
+          <div class="ph-title">Reservar cita</div>
+          <div class="ph-sub">Inicio › Mis citas › Nueva cita</div>
+        </div>
+        <div class="steps">
+          <div class="sd on">1</div><div class="sl"></div>
+          <div class="sd">2</div><div class="sl"></div>
+          <div class="sd">3</div>
+        </div>
+      </div>
+      <div class="pb">
+        <div>
+          <div class="lbl">Especialidad</div>
+          <div class="grid3">
+            <div class="opt sel" onclick="selOpt(this,'esp')">Medicina general</div>
+            <div class="opt" onclick="selOpt(this,'esp')">Cardiología</div>
+            <div class="opt" onclick="selOpt(this,'esp')">Pediatría</div>
+            <div class="opt" onclick="selOpt(this,'esp')">Traumatología</div>
+            <div class="opt" onclick="selOpt(this,'esp')">Dermatología</div>
+            <div class="opt" onclick="selOpt(this,'esp')">Nutrición</div>
+          </div>
+        </div>
+        <div class="grid2">
+          <div>
+            <div class="lbl">Fecha preferida</div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <div class="opt sel" onclick="selOpt(this,'fecha')">Hoy — 04 may</div>
+              <div class="opt" onclick="selOpt(this,'fecha')">Mañana — 05 may</div>
+              <div class="opt" onclick="selOpt(this,'fecha')">Otra fecha...</div>
+            </div>
+          </div>
+          <div>
+            <div class="lbl">Turno</div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <div class="opt" onclick="selOpt(this,'turno')">Mañana</div>
+              <div class="opt sel" onclick="selOpt(this,'turno')">Tarde</div>
+              <div class="opt" onclick="selOpt(this,'turno')">Indistinto</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="pf">
+        <button class="btn-s">Cancelar</button>
+        <button class="btn-p" onclick="goTo(2)">Ver disponibilidad →</button>
+      </div>
+    </div>
+
+    <!-- PANTALLA 2 -->
+    <div id="s2" class="screen">
+      <div class="ph">
+        <div>
+          <div class="ph-title">Elegir médico y horario</div>
+          <div class="ph-sub">Medicina general — 04 may, tarde</div>
+        </div>
+        <div class="steps">
+          <div class="sd done">✓</div><div class="sl"></div>
+          <div class="sd on">2</div><div class="sl"></div>
+          <div class="sd">3</div>
+        </div>
+      </div>
+      <div class="pb">
+        <div>
+          <div class="lbl">Profesionales disponibles</div>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div class="doc-card sel" id="doc1" onclick="selectDoc(1)">
+              <div class="ava">JR</div>
+              <div>
+                <div class="dn">Dr. Juan Ramírez</div>
+                <div class="ds">Medicina general · 3 horarios libres</div>
+              </div>
+            </div>
+            <div class="doc-card" id="doc2" onclick="selectDoc(2)">
+              <div class="ava">MC</div>
+              <div>
+                <div class="dn">Dra. María Castillo</div>
+                <div class="ds">Medicina general · 1 horario libre</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="lbl">Horarios disponibles — Dr. Ramírez</div>
+          <div class="grid3" id="horarios">
+            <div class="opt taken">14:00</div>
+            <div class="opt" onclick="selHorario(this,'14:30')">14:30</div>
+            <div class="opt sel" id="h15" onclick="selHorario(this,'15:00')">15:00</div>
+            <div class="opt" onclick="selHorario(this,'15:30')">15:30</div>
+            <div class="opt taken">16:00</div>
+            <div class="opt" onclick="selHorario(this,'16:30')">16:30</div>
+          </div>
+        </div>
+        <div class="alert show" id="alerta-ocupado">
+          Los horarios 14:00 y 16:00 ya están ocupados. Selecciona otro horario disponible.
+        </div>
+      </div>
+      <div class="pf">
+        <button class="btn-s" onclick="goTo(1)">← Volver</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-s" onclick="goTo(3)">Ver error de ejemplo</button>
+          <button class="btn-p" onclick="goToResumen()">Ver resumen →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANTALLA 3 -->
+    <div id="s3" class="screen">
+      <div class="ph">
+        <div>
+          <div class="ph-title">Conflicto de horario</div>
+          <div class="ph-sub">No se puede continuar</div>
+        </div>
+        <div class="steps">
+          <div class="sd done">✓</div><div class="sl"></div>
+          <div class="sd on">2</div><div class="sl"></div>
+          <div class="sd">3</div>
+        </div>
+      </div>
+      <div class="pb">
+        <div class="alert-err">
+          <strong>Horario no disponible</strong><br>
+          El horario 14:00 del Dr. Juan Ramírez ya fue reservado por otro paciente mientras realizabas tu selección. Por favor elige otro horario o cambia de profesional.
+        </div>
+        <div class="alt-box">
+          <div class="alt-title">Opciones disponibles para el mismo día</div>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <div class="opt" onclick="goTo(2)">14:30 — Dr. Juan Ramírez</div>
+            <div class="opt" onclick="goTo(2)">15:00 — Dr. Juan Ramírez</div>
+            <div class="opt" onclick="goTo(2)">15:30 — Dra. María Castillo</div>
+          </div>
+        </div>
+      </div>
+      <div class="pf">
+        <button class="btn-s" onclick="goTo(2)">← Volver a horarios</button>
+        <button class="btn-p" onclick="goTo(2)">Elegir otro horario →</button>
+      </div>
+    </div>
+
+    <!-- PANTALLA 4 -->
+    <div id="s4" class="screen">
+      <div class="ph">
+        <div>
+          <div class="ph-title">Confirmar reserva</div>
+          <div class="ph-sub">Revisa los datos antes de confirmar</div>
+        </div>
+        <div class="steps">
+          <div class="sd done">✓</div><div class="sl"></div>
+          <div class="sd done">✓</div><div class="sl"></div>
+          <div class="sd on">3</div>
+        </div>
+      </div>
+      <div class="pb">
+        <div class="sum-box">
+          <div class="sum-row"><span class="sum-l">Especialidad</span><span class="sum-v">Medicina general</span></div>
+          <div class="sum-row"><span class="sum-l">Médico</span><span class="sum-v">Dr. Juan Ramírez</span></div>
+          <div class="sum-row"><span class="sum-l">Fecha</span><span class="sum-v">04 de mayo de 2026</span></div>
+          <div class="sum-row"><span class="sum-l">Hora</span><span class="sum-v">15:00</span></div>
+          <div class="sum-row"><span class="sum-l">Modalidad</span><span class="sum-v">Presencial — consultorio 3</span></div>
+          <div class="sum-row"><span class="sum-l">Motivo</span><span class="sum-v">Consulta general</span></div>
+        </div>
+        <div class="alert show">
+          Al confirmar, el horario quedará bloqueado y recibirás una notificación a tu correo. Puedes cancelar con hasta 2 horas de anticipación.
+        </div>
+        <div style="font-size:12px; color:var(--text2);">¿Algo incorrecto? Regresa y modifica tu selección.</div>
+      </div>
+      <div class="pf">
+        <button class="btn-s" onclick="goTo(2)">← Modificar selección</button>
+        <button class="btn-p" onclick="goTo(5)">Confirmar cita ✓</button>
+      </div>
+    </div>
+
+    <!-- PANTALLA 5 -->
+    <div id="s5" class="screen">
+      <div class="ph">
+        <div>
+          <div class="ph-title">Cita confirmada</div>
+          <div class="ph-sub">Reserva registrada exitosamente</div>
+        </div>
+        <div class="steps">
+          <div class="sd done">✓</div><div class="sl"></div>
+          <div class="sd done">✓</div><div class="sl"></div>
+          <div class="sd done">✓</div>
+        </div>
+      </div>
+      <div class="conf-area">
+        <div class="conf-icon">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M5 13l4 4L19 7" stroke="#27500a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="conf-title">¡Tu cita ha sido reservada!</div>
+        <div class="conf-code">CIT-2026-04871</div>
+        <div class="sum-box" style="width:100%; text-align:left;">
+          <div class="sum-row"><span class="sum-l">Médico</span><span class="sum-v">Dr. Juan Ramírez</span></div>
+          <div class="sum-row"><span class="sum-l">Fecha</span><span class="sum-v">04 may 2026 — 15:00</span></div>
+          <div class="sum-row"><span class="sum-l">Lugar</span><span class="sum-v">Consultorio 3, piso 2</span></div>
+          <div class="sum-row"><span class="sum-l">Estado</span><span class="sum-v" style="color:var(--text-success);">Confirmada</span></div>
+        </div>
+        <div class="conf-sub">Se ha enviado un recordatorio a tu correo registrado.<br>Guarda tu código de reserva para cualquier consulta.</div>
+      </div>
+      <div class="pf" style="justify-content:center;">
+        <button class="btn-s" onclick="goTo(1)">Nueva reserva</button>
+        <button class="btn-ok">Ver mis citas</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer-info">
+    Práctica 8 — HCI · Sistema de reserva de cita · 5 pantallas navegables
+  </div>
+
+</div>
+
+<script>
+  function goTo(n) {
+    for (let i = 1; i <= 5; i++) {
+      document.getElementById('s' + i).classList.remove('active');
+      document.querySelectorAll('.stab')[i - 1].classList.remove('active');
+    }
+    document.getElementById('s' + n).classList.add('active');
+    document.querySelectorAll('.stab')[n - 1].classList.add('active');
+  }
+
+  function selOpt(el, grupo) {
+    const container = el.closest('.grid3, .grid2, div');
+    container.querySelectorAll('.opt:not(.taken)').forEach(o => o.classList.remove('sel'));
+    el.classList.add('sel');
+  }
+
+  function selectDoc(n) {
+    document.getElementById('doc1').classList.remove('sel');
+    document.getElementById('doc2').classList.remove('sel');
+    document.getElementById('doc' + n).classList.add('sel');
+  }
+
+  function selHorario(el, hora) {
+    document.querySelectorAll('#horarios .opt:not(.taken)').forEach(o => o.classList.remove('sel'));
+    el.classList.add('sel');
+    document.getElementById('alerta-ocupado').classList.remove('show');
+  }
+
+  function goToResumen() {
+    const sel = document.querySelector('#horarios .opt.sel');
+    if (!sel) {
+      document.getElementById('alerta-ocupado').classList.add('show');
+      return;
+    }
+    goTo(4);
+  }
+</script>
+</body>
+</html>
